@@ -137,7 +137,7 @@ img,svg{display:block;max-width:100%}
 .footer__bottom{border-top:1px solid var(--border);padding:22px 0}
 .footer__bottom-inner{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--text-dim)}
 .footer__disclaimer{max-width:520px}
-.toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;padding:14px 20px;background:var(--bg-3);color:var(--text);border:1px solid rgba(217,119,50,.4);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 30px rgba(217,119,50,.15);font-size:14px;font-weight:500;z-index:200;animation:toastIn .3s ease both}
+.toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;padding:14px 20px;background:var(--bg-3);color:var(--text);border:1px solid rgba(217,119,50,.4);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 30px rgba(217,119,50,.15);font-size:14px;font-weight:500;z-index:9998;animation:toastIn .3s ease both}
 .toast svg{color:var(--accent);flex-shrink:0}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(max-width:1024px){.about{grid-template-columns:1fr;gap:40px}.footer__inner{grid-template-columns:1fr 1fr}}
@@ -429,41 +429,90 @@ function showToast(message) {
   setTimeout(() => toast.remove(), 3200);
 }
 
-function showIpModal() {
+function openIpModal() {
   document.getElementById('ipModal')?.remove();
+
   const modal = document.createElement('div');
   modal.id = 'ipModal';
-  modal.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:24px';
-  modal.innerHTML = '<div style="background:var(--bg-2);border:1px solid var(--border);border-radius:16px;padding:28px;max-width:480px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.6)"><h3 style="font-family:var(--font-display);font-size:20px;font-weight:800;margin-bottom:8px">IP serwera</h3><p style="color:var(--text-muted);font-size:14px;margin-bottom:18px;line-height:1.6">Skopiuj poniższy adres i wklej go w Minecraft (Multiplayer → Add Server).</p><input id="ipModalInput" readonly value="' + CONFIG.serverIp + '" style="width:100%;padding:14px 16px;background:var(--bg-3);border:1px solid var(--border);border-radius:12px;color:var(--accent);font-family:var(--font-mono);font-size:16px;font-weight:700;margin-bottom:16px;text-align:center;letter-spacing:1px"/><div style="display:flex;gap:10px;justify-content:flex-end"><button id="ipModalClose" type="button" class="btn btn--soft">Zamknij</button></div></div>';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', 'IP serwera');
+  modal.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px);';
+
+  modal.innerHTML =
+    '<div style="background:var(--bg-2);border:1px solid var(--border-strong);border-radius:16px;padding:28px;max-width:480px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.6);font-family:var(--font-sans);">' +
+      '<h3 style="font-family:var(--font-display);font-size:20px;font-weight:800;margin-bottom:8px;color:var(--text);">IP serwera</h3>' +
+      '<p style="color:var(--text-muted);font-size:14px;margin-bottom:18px;line-height:1.6;">Skopiuj adres i wklej go w Minecraft (Multiplayer → Add Server).</p>' +
+      '<input id="ipModalInput" readonly value="' + CONFIG.serverIp + '" style="width:100%;padding:14px 16px;background:var(--bg-3);border:1px solid var(--border);border-radius:12px;color:var(--accent);font-family:var(--font-mono);font-size:16px;font-weight:700;margin-bottom:12px;text-align:center;letter-spacing:1px;outline:none;box-sizing:border-box;" />' +
+      '<p id="ipModalStatus" style="font-size:13px;color:var(--text-muted);margin-bottom:18px;text-align:center;min-height:1.5em;"></p>' +
+      '<div style="display:flex;gap:10px;justify-content:flex-end;">' +
+        '<button id="ipModalCopy" type="button" class="btn btn--primary btn--sm">Kopiuj</button>' +
+        '<button id="ipModalClose" type="button" class="btn btn--soft btn--sm">Zamknij</button>' +
+      '</div>' +
+    '</div>';
+
   document.body.appendChild(modal);
+
   const input = modal.querySelector('#ipModalInput');
+  const status = modal.querySelector('#ipModalStatus');
+  const copyBtn = modal.querySelector('#ipModalCopy');
+  const closeBtn = modal.querySelector('#ipModalClose');
+
   input.focus();
   input.select();
-  modal.querySelector('#ipModalClose').addEventListener('click', () => modal.remove());
-  modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
-  document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { modal.remove(); document.removeEventListener('keydown', esc); } });
-}
 
-async function copyIp() {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(CONFIG.serverIp);
-      return true;
+  const doCopy = async () => {
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(CONFIG.serverIp);
+        ok = true;
+      }
+    } catch (e) {}
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = CONFIG.serverIp;
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {}
     }
-  } catch {}
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = CONFIG.serverIp;
-    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    const ok = document.execCommand('copy');
-    document.body.removeChild(ta);
-    if (ok) return true;
-  } catch {}
-  showIpModal();
-  return false;
+    if (!ok) {
+      input.focus();
+      input.select();
+    }
+    return ok;
+  };
+
+  doCopy().then(ok => {
+    if (ok) {
+      status.textContent = '✓ Skopiowano do schowka';
+      status.style.color = 'var(--accent)';
+    } else {
+      status.textContent = 'Zaznaczono IP — naciśnij Ctrl+C';
+      status.style.color = 'var(--text-muted)';
+    }
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    const ok = await doCopy();
+    status.textContent = ok ? '✓ Skopiowano do schowka' : 'Zaznaczono IP — naciśnij Ctrl+C';
+    status.style.color = ok ? 'var(--accent)' : 'var(--text-muted)';
+  });
+
+  closeBtn.addEventListener('click', () => modal.remove());
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+  const escHandler = (e) => {
+    if (e.key === 'Escape') {
+      modal.remove();
+      document.removeEventListener('keydown', escHandler);
+    }
+  };
+  document.addEventListener('keydown', escHandler);
 }
 
 document.querySelectorAll('[data-ip]').forEach(el => { el.textContent = CONFIG.serverIp; });
@@ -475,10 +524,9 @@ const iconMenu = document.getElementById('iconMenu');
 const iconX = document.getElementById('iconX');
 
 document.querySelectorAll('[data-action="play-now"]').forEach(el => {
-  el.addEventListener('click', async (e) => {
+  el.addEventListener('click', (e) => {
     e.preventDefault();
-    const ok = await copyIp();
-    if (ok) showToast('IP skopiowane — wklej je w Minecraft: ' + CONFIG.serverIp);
+    openIpModal();
     nav.classList.remove('nav--open');
     navToggle.setAttribute('aria-expanded', 'false');
     iconMenu.style.display = '';
@@ -487,30 +535,8 @@ document.querySelectorAll('[data-action="play-now"]').forEach(el => {
   });
 });
 
-const copyIpBtn = document.getElementById('copyIpBtn');
-const copyLabel = document.getElementById('copyLabel');
-const copyIcon = document.getElementById('copyIcon');
-const checkIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-const copyIconSvg = copyIcon.outerHTML;
-
-copyIpBtn.addEventListener('click', async () => {
-  const ok = await copyIp();
-  if (ok) {
-    showToast('IP serwera skopiowane do schowka!');
-    copyLabel.textContent = 'Skopiowano';
-    copyIcon.outerHTML = checkIconSvg;
-    setTimeout(() => {
-      copyLabel.textContent = 'Kopiuj IP';
-      const ic = document.querySelector('#copyIpBtn svg');
-      if (ic) ic.outerHTML = copyIconSvg;
-    }, 2000);
-  }
-});
-
-document.getElementById('footerCopyIp').addEventListener('click', async () => {
-  const ok = await copyIp();
-  if (ok) showToast('IP serwera skopiowane!');
-});
+document.getElementById('copyIpBtn').addEventListener('click', openIpModal);
+document.getElementById('footerCopyIp').addEventListener('click', openIpModal);
 
 document.querySelectorAll('[data-action="store"]').forEach(btn => {
   btn.addEventListener('click', () => {
