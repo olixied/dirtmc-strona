@@ -118,7 +118,6 @@
     .nav__link { padding: 10px 14px; font-size: 14px; font-weight: 500; color: var(--text-muted); border-radius: 10px; transition: color .2s ease, background .2s ease; }
     .nav__link:hover { color: var(--text); background: rgba(255,255,255,.05); }
     .nav__cta { margin-left: 8px; }
-    .nav__cta--mobile { display: none; }
     .nav__toggle {
       display: none;
       background: var(--bg-3);
@@ -474,7 +473,7 @@
     .footer__tagline { font-size: 14px; color: var(--text-muted); max-width: 320px; line-height: 1.7; }
     .footer__heading { font-family: var(--font-display); font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 18px; }
     .footer__list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-    .footer_list a, .footer_ip {
+    .footer__list a, .footer__ip {
       font-size: 14px;
       color: var(--text-muted);
       transition: color .2s ease;
@@ -548,7 +547,6 @@
       .nav--open { transform: translateY(0); opacity: 1; pointer-events: auto; }
       .nav__link { padding: 14px 16px; font-size: 15px; border-radius: 10px; }
       .nav__cta { display: none; }
-      .nav__cta--mobile { display: inline-flex; margin-top: 8px; }
       .nav__toggle { display: inline-flex; margin-left: 8px; }
     }
     @media (max-width: 720px) {
@@ -592,10 +590,7 @@
       <a href="#about" class="nav__link">O nas</a>
       <a href="#store" class="nav__link">Sklep</a>
       <a href="https://discord.gg/Bggt8DJV8" class="nav__link" target="_blank" rel="noopener noreferrer">Discord</a>
-      <button class="btn btn--primary nav_cta nav_cta--mobile" data-action="play-now" type="button">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-        Zagraj teraz
-      </button>
+      <a href="#home" class="nav__link" data-action="play-now">Zagraj teraz</a>
     </nav>
 
     <button class="btn btn--primary nav__cta" data-action="play-now" type="button">
@@ -814,7 +809,7 @@
         <div class="stat-card">
           <svg class="stat-card__icon" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
           <span class="stat-card__label">IP serwera</span>
-          <strong class="stat-card_value stat-card_value--mono" data-ip>PLAY.DIRTMC.PL</strong>
+          <strong class="stat-card__value stat-card__value--mono" data-ip>PLAY.DIRTMC.PL</strong>
         </div>
       </div>
     </div>
@@ -908,7 +903,8 @@
       <p class="footer__tagline">Twój świat. Twoje zasady. Wyjątkowe doświadczenie Minecrafta.</p>
     </div>
 
-    <div class="footer__col">
+    <div class="footer
+         <div class="footer__col">
       <h4 class="footer__heading">Nawigacja</h4>
       <ul class="footer__list">
         <li><a href="#home">Start</a></li>
@@ -948,8 +944,7 @@
 const CONFIG = {
   brand: 'DIRTMC',
   serverIp: 'PLAY.DIRTMC.PL',                       // ← podmień na prawdziwe IP
-  discordLink: '
-',      // ← link do Discorda
+  discordLink: 'https://discord.gg/Bggt8DJV8',      // ← link do Discorda
   storeLink: '#',                                    // ← podmień na link do sklepu
   maxPlayers: 500,
 };
@@ -972,32 +967,75 @@ function showToast(message) {
 }
 
 /* ============================================================
-   KOPIOWANIE IP (z fallbackiem)
+   MODAL — awaryjne kopiowanie IP (gdy clipboard zablokowany)
+   ============================================================ */
+function showIpModal() {
+  document.getElementById('ipModal')?.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'ipModal';
+  modal.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:24px;';
+  modal.innerHTML = `
+    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:16px;padding:28px;max-width:480px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.6);">
+      <h3 style="font-family:var(--font-display);font-size:20px;font-weight:800;margin-bottom:8px;">IP serwera</h3>
+      <p style="color:var(--text-muted);font-size:14px;margin-bottom:18px;line-height:1.6;">Skopiuj poniższy adres i wklej go w Minecraft (Multiplayer → Add Server).</p>
+      <input id="ipModalInput" readonly value="${CONFIG.serverIp}"
+        style="width:100%;padding:14px 16px;background:var(--bg-3);border:1px solid var(--border);border-radius:12px;color:var(--accent);font-family:var(--font-mono);font-size:16px;font-weight:700;margin-bottom:16px;text-align:center;letter-spacing:1px;"
+      />
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button id="ipModalClose" type="button" class="btn btn--soft">Zamknij</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const input = modal.querySelector('#ipModalInput');
+  input.focus();
+  input.select();
+
+  modal.querySelector('#ipModalClose').addEventListener('click', () => modal.remove());
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+  document.addEventListener('keydown', function esc(e) {
+    if (e.key === 'Escape') { modal.remove(); document.removeEventListener('keydown', esc); }
+  });
+}
+
+/* ============================================================
+   KOPIOWANIE IP — 3 poziomy fallbacku
    ============================================================ */
 async function copyIp() {
+  // 1) Clipboard API
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(CONFIG.serverIp);
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = CONFIG.serverIp;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
+      return true;
     }
-    return true;
-  } catch {
-    return false;
-  }
+  } catch {}
+
+  // 2) execCommand fallback
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = CONFIG.serverIp;
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (ok) return true;
+  } catch {}
+
+  // 3) Modal awaryjny z zaznaczonym IP
+  showIpModal();
+  return false;
 }
 
 /* ============================================================
    PODMIANA IP Z KONFIGU
-   (linki do Discorda są wpisane na sztywno w HTML —
-    nie nadpisujemy ich z JS, żeby działały zawsze)
+   (linki do Discorda są wpisane na sztywno w HTML)
    ============================================================ */
 document.querySelectorAll('[data-ip]').forEach(el => { el.textContent = CONFIG.serverIp; });
 
@@ -1011,15 +1049,16 @@ const iconMenu = document.getElementById('iconMenu');
 const iconX = document.getElementById('iconX');
 
 /* ============================================================
-   PRZYCISKI "ZAGRAJ TERAZ" → kopiują IP + toast
+   PRZYCISKI "ZAGRAJ TERAZ" (buttony i linki) → kopiują IP
    ============================================================ */
-document.querySelectorAll('[data-action="play-now"]').forEach(btn => {
-  btn.addEventListener('click', async () => {
+document.querySelectorAll('[data-action="play-now"]').forEach(el => {
+  el.addEventListener('click', async (e) => {
+    e.preventDefault();
     const ok = await copyIp();
     if (ok) {
-      showToast(IP skopiowane — wklej je w Minecraft: ${CONFIG.serverIp});
-    } else {
-      showToast(IP serwera: ${CONFIG.serverIp});
+      showToast(`IP skopiowane — wklej je w Minecraft: ${CONFIG.serverIp}`);
+    } else if (!document.getElementById('ipModal')) {
+      showToast(`IP serwera: ${CONFIG.serverIp}`);
     }
     nav.classList.remove('nav--open');
     navToggle.setAttribute('aria-expanded', 'false');
@@ -1035,7 +1074,7 @@ document.querySelectorAll('[data-action="play-now"]').forEach(btn => {
 const copyIpBtn = document.getElementById('copyIpBtn');
 const copyLabel = document.getElementById('copyLabel');
 const copyIcon = document.getElementById('copyIcon');
-const checkIconSvg = <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>;
+const checkIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 const copyIconSvg = copyIcon.outerHTML;
 
 copyIpBtn.addEventListener('click', async () => {
@@ -1048,8 +1087,8 @@ copyIpBtn.addEventListener('click', async () => {
       copyLabel.textContent = 'Kopiuj IP';
       document.querySelector('#copyIpBtn svg').outerHTML = copyIconSvg;
     }, 2000);
-  } else {
-    showToast(IP serwera: ${CONFIG.serverIp});
+  } else if (!document.getElementById('ipModal')) {
+    showToast(`IP serwera: ${CONFIG.serverIp}`);
   }
 });
 
@@ -1058,7 +1097,11 @@ copyIpBtn.addEventListener('click', async () => {
    ============================================================ */
 document.getElementById('footerCopyIp').addEventListener('click', async () => {
   const ok = await copyIp();
-  showToast(ok ? 'IP serwera skopiowane!' : IP serwera: ${CONFIG.serverIp});
+  if (ok) {
+    showToast('IP serwera skopiowane!');
+  } else if (!document.getElementById('ipModal')) {
+    showToast(`IP serwera: ${CONFIG.serverIp}`);
+  }
 });
 
 /* ============================================================
@@ -1093,6 +1136,7 @@ navToggle.addEventListener('click', () => {
 });
 
 nav.querySelectorAll('a').forEach(a => {
+  if (a.dataset.action === 'play-now') return;
   a.addEventListener('click', () => {
     nav.classList.remove('nav--open');
     navToggle.setAttribute('aria-expanded', 'false');
@@ -1110,9 +1154,9 @@ const PARTICLE_COUNT = 26;
 for (let i = 0; i < PARTICLE_COUNT; i++) {
   const p = document.createElement('span');
   p.className = 'particle';
-  p.style.left = ${(i * 37) % 100}%;
-  p.style.animationDelay = ${(i * 1.3) % 9}s;
-  p.style.animationDuration = ${9 + (i % 5) * 2}s;
+  p.style.left = `${(i * 37) % 100}%`;
+  p.style.animationDelay = `${(i * 1.3) % 9}s`;
+  p.style.animationDuration = `${9 + (i % 5) * 2}s`;
   particlesBox.appendChild(p);
 }
 
@@ -1140,8 +1184,8 @@ const STATUS_LABEL = { online: 'Online', offline: 'Offline', pending: 'Oczekuje 
   onlineEl.textContent = stats.online ?? '—';
   maxEl.textContent = stats.max;
 
-  statusEl.className = stat-card__value stat-card__value--${stats.status};
-  statusEl.innerHTML = <span class="dot"></span> ${STATUS_LABEL[stats.status]};
+  statusEl.className = `stat-card__value stat-card__value--${stats.status}`;
+  statusEl.innerHTML = `<span class="dot"></span> ${STATUS_LABEL[stats.status]}`;
 })();
 
 /* ============================================================
@@ -1151,4 +1195,4 @@ document.getElementById('year').textContent = new Date().getFullYear();
 </script>
 
 </body>
-</html>
+</html> 
